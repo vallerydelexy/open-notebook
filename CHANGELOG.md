@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Word documents laid out inside a table now read correctly.** content-core's DOCX reader walks only top-level paragraphs, so a worksheet or exam paper whose text sits inside Word's layout frames extracted as empty text and the source failed with "Could not extract any text content". When extraction comes back empty, the file is now converted with [pandoc](https://pandoc.org) instead, which flattens the layout frame back into paragraphs (so a question number stays a paragraph) and keeps Word equations as `$LaTeX$`. The Docker image includes pandoc; a source run needs pandoc on `PATH` or `PANDOC` set, and without it the previous error message stands.
+
 ## [1.16.0] - 2026-11-29
 
 ### Added
