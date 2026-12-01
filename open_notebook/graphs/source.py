@@ -23,6 +23,7 @@ from open_notebook.domain.notebook import (
 )
 from open_notebook.domain.transformation import Transformation
 from open_notebook.graphs.transformation import graph as transform_graph
+from open_notebook.utils.docx_conversion import docx_to_markdown
 from open_notebook.utils.runtime_capabilities import engine_runtime_missing
 from open_notebook.utils.url_validation import validate_url
 
@@ -320,6 +321,24 @@ async def content_process(state: SourceState) -> dict:
     except cc.ContentCoreError as e:
         logger.warning(f"content-core extraction failed ({type(e).__name__}): {e}")
         raise _extraction_error(e, url) from e
+
+    # content-core's DOCX reader skips table content, so a document laid out
+    # inside a Word table (question sheets, exam papers) extracts as empty.
+    # pandoc reads it, and flattens the layout frame back into paragraphs.
+    if not processed.content or not processed.content.strip():
+        converted = await docx_to_markdown(content_state.get("file_path") or "")
+        if converted:
+            logger.info(
+                f"content-core returned no text; pandoc converted "
+                f"{content_state.get('file_path')} to Markdown"
+            )
+            processed = processed.model_copy(
+                update={
+                    "content": converted,
+                    "title": processed.title
+                    or os.path.basename(content_state.get("file_path") or ""),
+                }
+            )
 
     # Since content-core 2.2, empty content means the source was genuinely
     # empty; extraction failures raise (handled above).

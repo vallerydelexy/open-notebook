@@ -69,9 +69,11 @@ FROM surrealdb/surrealdb:v2 AS surreal-binary
 FROM python:3.12-slim-trixie AS runtime-base
 
 # Install only runtime system dependencies (no build tools)
-# Add Node.js 22.x LTS for running the frontend
+# Add Node.js 22.x LTS for running the frontend, and pandoc: the fallback that
+# reads DOCX files whose text sits inside layout tables (content-core skips them).
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     ffmpeg \
+    pandoc \
     supervisor \
     curl \
     && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
